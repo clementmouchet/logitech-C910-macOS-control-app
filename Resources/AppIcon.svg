@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1024" height="1024" viewBox="0 0 1024 1024" role="img"
+     aria-labelledby="title">
+  <title id="title">Logitech C910 Control</title>
+  <defs>
+    <linearGradient id="body" x2="0" y2="100%">
+      <stop stop-color="#828c95"/>
+      <stop offset=".5" stop-color="#6d7781"/>
+      <stop offset="1" stop-color="#59636d"/>
+    </linearGradient>
+    <linearGradient id="bodyBevel" x2="0" y2="100%">
+      <stop stop-color="#c3cbd4" stop-opacity=".35"/>
+      <stop offset=".42" stop-color="#a6afb8" stop-opacity=".14"/>
+      <stop offset=".72" stop-color="#656d75" stop-opacity=".1"/>
+      <stop offset="1" stop-color="#20262c" stop-opacity=".24"/>
+    </linearGradient>
+    <rect id="shell" x="100" y="100" width="824" height="824" rx="185.4"/>
+    <clipPath id="shellClip">
+      <use xlink:href="#shell"/>
+    </clipPath>
+
+    <linearGradient id="recess" x2="0" y2="100%">
+      <stop stop-color="#252b32"/>
+      <stop offset=".13" stop-color="#303840"/>
+      <stop offset=".69" stop-color="#39434d"/>
+      <stop offset=".93" stop-color="#424e59"/>
+      <stop offset="1" stop-color="#515d67"/>
+    </linearGradient>
+    <linearGradient id="recessEdge" x2="0" y2="100%">
+      <stop stop-color="#62676c"/>
+      <stop offset=".16" stop-color="#3b3f44"/>
+      <stop offset=".68" stop-color="#25282c"/>
+      <stop offset="1" stop-color="#696f75"/>
+    </linearGradient>
+    <linearGradient id="window" x2="0" y2="100%">
+      <stop stop-color="#090b0e"/>
+      <stop offset=".54" stop-color="#0e1013"/>
+      <stop offset="1" stop-color="#15171b"/>
+    </linearGradient>
+    <linearGradient id="windowEdge" x2="0" y2="100%">
+      <stop stop-color="#373b40"/>
+      <stop offset=".54" stop-color="#22252a"/>
+      <stop offset="1" stop-color="#71777e"/>
+    </linearGradient>
+    <clipPath id="lensOpening">
+      <path d="M 400 428 H 624 A 132 132 0 0 1 624 568 H 400
+               A 132 132 0 0 1 400 428 Z"/>
+    </clipPath>
+    <radialGradient id="glass" cx="512" cy="502" r="132" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0c0f14"/>
+      <stop offset=".36" stop-color="#171d23"/>
+      <stop offset=".64" stop-color="#303943"/>
+      <stop offset=".84" stop-color="#434c56"/>
+      <stop offset="1" stop-color="#1e252d"/>
+    </radialGradient>
+    <radialGradient id="pupil" cx=".44" cy=".42" r=".59">
+      <stop stop-color="#11151b"/>
+      <stop offset=".66" stop-color="#0b0d11"/>
+      <stop offset="1" stop-color="#242d35"/>
+    </radialGradient>
+    <linearGradient id="glassReflection" x2=".8" y2="100%">
+      <stop stop-color="#d4e4f2" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#95b2c8" stop-opacity=".02"/>
+    </linearGradient>
+    <radialGradient id="glint" cx=".32" cy=".22" r=".82">
+      <stop stop-color="#e5edf5" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#b7c9d8" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="led" x2="0" y2="100%">
+      <stop stop-color="#1298ca" stop-opacity=".16"/>
+      <stop offset=".19" stop-color="#18b9e2"/>
+      <stop offset=".52" stop-color="#4cd8f5"/>
+      <stop offset=".83" stop-color="#16b9e3"/>
+      <stop offset="1" stop-color="#168cb9" stop-opacity=".13"/>
+    </linearGradient>
+    <path id="ledCurve" d="M 254 312 C 180 404 180 590 254 682"/>
+    <g id="ledStrip" fill="none" stroke-linecap="round">
+      <use xlink:href="#ledCurve" stroke="url(#led)" stroke-width="17" opacity=".11"/>
+      <use xlink:href="#ledCurve" stroke="url(#led)" stroke-width="9"/>
+    </g>
+    <g id="microphoneHole">
+      <circle cy="1" r="7.6" fill="#858b90" opacity=".22"/>
+      <circle r="7" fill="#0b0d10"/>
+    </g>
+    <g id="microphoneRow">
+      <!-- Evenly spaced apertures following the outside of the LED curve. -->
+      <use xlink:href="#microphoneHole" x="192.7" y="319.8"/>
+      <use xlink:href="#microphoneHole" x="179.8" y="346.8"/>
+      <use xlink:href="#microphoneHole" x="169.4" y="375.3"/>
+      <use xlink:href="#microphoneHole" x="161.5" y="404.8"/>
+      <use xlink:href="#microphoneHole" x="155.9" y="435.1"/>
+      <use xlink:href="#microphoneHole" x="152.6" y="465.9"/>
+      <use xlink:href="#microphoneHole" x="151.5" y="497"/>
+      <use xlink:href="#microphoneHole" x="152.6" y="528.1"/>
+      <use xlink:href="#microphoneHole" x="155.9" y="558.9"/>
+      <use xlink:href="#microphoneHole" x="161.5" y="589.2"/>
+      <use xlink:href="#microphoneHole" x="169.4" y="618.7"/>
+      <use xlink:href="#microphoneHole" x="179.8" y="647.2"/>
+      <use xlink:href="#microphoneHole" x="192.7" y="674.2"/>
+    </g>
+    <g id="microphone">
+      <use xlink:href="#microphoneRow" x="-36"/>
+      <use xlink:href="#microphoneRow" x="18"/>
+      <!-- Stagger the middle row between the holes in the two other rows. -->
+      <use xlink:href="#microphoneHole" x="177.3" y="333.3"/>
+      <use xlink:href="#microphoneHole" x="165.6" y="361.1"/>
+      <use xlink:href="#microphoneHole" x="156.5" y="390.1"/>
+      <use xlink:href="#microphoneHole" x="149.7" y="420"/>
+      <use xlink:href="#microphoneHole" x="145.3" y="450.5"/>
+      <use xlink:href="#microphoneHole" x="143.1" y="481.5"/>
+      <use xlink:href="#microphoneHole" x="143.1" y="512.5"/>
+      <use xlink:href="#microphoneHole" x="145.3" y="543.5"/>
+      <use xlink:href="#microphoneHole" x="149.7" y="574"/>
+      <use xlink:href="#microphoneHole" x="156.5" y="603.9"/>
+      <use xlink:href="#microphoneHole" x="165.6" y="632.9"/>
+      <use xlink:href="#microphoneHole" x="177.3" y="660.7"/>
+    </g>
+  </defs>
+
+  <use xlink:href="#shell" fill="url(#body)"/>
+  <use xlink:href="#shell" fill="none" stroke="url(#bodyBevel)" stroke-width="12.6"
+       clip-path="url(#shellClip)"/>
+
+  <g id="webcamFace" transform="translate(51.2 51.2) scale(.9)">
+    <g id="optics">
+      <!-- The recess side walls lie on the same Bézier curves as the LEDs. -->
+      <path d="M 273 312 H 751 Q 771 312 782.52 329.53
+               C 839.83 419.83 839.83 574.17 782.52 664.47
+               Q 771 682 751 682 H 273 Q 253 682 241.48 664.47
+               C 184.17 574.17 184.17 419.83 241.48 329.53
+               Q 253 312 273 312 Z"
+            fill="url(#recess)" stroke="url(#recessEdge)" stroke-width="3.5"/>
+      <path d="M 326 355 H 698 C 746 355 777 418 777 498
+               S 746 641 698 641 H 326 C 278 641 247 578 247 498
+               S 278 355 326 355 Z"
+            fill="url(#window)" stroke="url(#windowEdge)" stroke-width="3"/>
+      <g clip-path="url(#lensOpening)" transform="translate(512 498) scale(1.86) translate(-512 -498)">
+        <circle cx="512" cy="498" r="133" fill="url(#glass)"/>
+        <circle cx="512" cy="498" r="117" fill="none" stroke="#a4b0bd" stroke-opacity=".14" stroke-width="2"/>
+        <circle cx="512" cy="498" r="96" fill="none" stroke="#10161c" stroke-opacity=".5" stroke-width="3"/>
+        <circle cx="512" cy="498" r="73" fill="none" stroke="#0e1319" stroke-opacity=".36" stroke-width="3"/>
+        <circle cx="512" cy="498" r="52" fill="#151c23" fill-opacity=".7"/>
+        <circle cx="512" cy="498" r="31" fill="url(#pupil)" stroke="#070a0d" stroke-opacity=".5"/>
+        <path d="M 374 428 H 650 V 460 L 374 506 Z" fill="url(#glassReflection)"/>
+        <ellipse cx="500" cy="484" rx="14" ry="9" transform="rotate(-28 500 484)" fill="url(#glint)"/>
+        <circle cx="510" cy="493" r="4" fill="#c0d2e2" opacity=".38"/>
+      </g>
+    </g>
+    <use xlink:href="#ledStrip"/>
+    <use xlink:href="#ledStrip" transform="translate(1024 0) scale(-1 1)"/>
+    <use xlink:href="#microphone"/>
+    <use xlink:href="#microphone" transform="translate(1024 0) scale(-1 1)"/>
+  </g>
+</svg>
