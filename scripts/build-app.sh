@@ -27,7 +27,11 @@ if [ "$#" -eq 1 ]; then
 fi
 
 scratch_path="$repo_root/.build/$architecture"
-swift build --configuration release --arch "$architecture" --scratch-path "$scratch_path" --product C910Control
+sdk_version=$(xcrun --sdk macosx --show-sdk-version)
+# AppKit uses the linked SDK version to opt in to the current system appearance.
+swift build --configuration release --arch "$architecture" --scratch-path "$scratch_path" \
+    -Xlinker -platform_version -Xlinker macos -Xlinker 15.0 -Xlinker "$sdk_version" \
+    --product C910Control
 binary_dir=$(swift build --configuration release --arch "$architecture" --scratch-path "$scratch_path" --show-bin-path)
 
 actual_architecture=$(xcrun lipo -archs "$binary_dir/C910Control")
@@ -73,6 +77,8 @@ cat > "$staged_app/Contents/Info.plist" <<'PLIST'
     <string>1</string>
     <key>LSMinimumSystemVersion</key>
     <string>15.0</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Show the live Logitech C910 feed while you adjust your camera.</string>
 </dict>
 </plist>
 PLIST

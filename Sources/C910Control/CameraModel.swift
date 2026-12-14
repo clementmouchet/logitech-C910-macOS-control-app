@@ -91,7 +91,7 @@ struct ControlReading: Sendable {
 }
 
 private enum CameraReadings: Sendable {
-    case connected([CameraControl: ControlReading], failures: Int)
+    case connected([CameraControl: ControlReading], failures: Int, locationID: UInt32)
     case disconnected
     case failed(Int32)
 }
@@ -141,7 +141,7 @@ private actor CameraUSB {
             )
         }
         return CameraTransaction(
-            readings: .connected(readings, failures: failures.count),
+            readings: .connected(readings, failures: failures.count, locationID: c910_location_id(device)),
             writeFailure: writeFailure
         )
     }
@@ -187,6 +187,7 @@ final class CameraModel: ObservableObject {
 
     @Published var category = Category.exposure
     @Published private(set) var connection: Connection = .checking
+    @Published private(set) var locationID: UInt32?
     @Published private(set) var readings: [CameraControl: ControlReading] = [:]
     @Published private(set) var isBusy = false
     @Published private(set) var errorMessage: String?
@@ -231,21 +232,47 @@ final class CameraModel: ObservableObject {
         run(write: (control, value))
     }
 
-    private func run(write: (CameraControl, ControlValue)? = nil) {
+    func writeZoom(_ level: Int32, preview: CameraPreview) {
+        let value = ControlValue(level)
+        guard canWrite(.zoom), value != reading(.zoom)?.current else { return }
+        run(write: (.zoom, value), zoomPreview: preview)
+    }
+
+    private func run(write: (CameraControl, ControlValue)? = nil, zoomPreview: CameraPreview? = nil) {
         guard !isBusy else { return }
         isBusy = true
         errorMessage = nil
         Task {
-            let result = await usb.transact(write: write)
+            defer { isBusy = false }
+            var result: CameraTransaction
+            if let zoomPreview {
+                let wasRunning = zoomPreview.status == .running
+                let applied: CameraTransaction? = await zoomPreview.withCapturePaused {
+                    guard !zoomPreview.cameraIsInUseByAnotherApp(locationID: locationID) else {
+                        return nil
+                    }
+                    return await usb.transact(write: write)
+                }
+                guard let applied else {
+                    errorMessage = "Another app is using the C910. Stop video in that app, then change zoom."
+                    return
+                }
+                result = applied
+                if wasRunning, zoomPreview.status == .running, applied.writeFailure == nil {
+                    result = await usb.transact()
+                }
+            } else {
+                result = await usb.transact(write: write)
+            }
             update(with: result, write: write)
-            isBusy = false
         }
     }
 
     private func update(with result: CameraTransaction, write: (CameraControl, ControlValue)?) {
         switch result.readings {
-        case let .connected(newReadings, failures):
+        case let .connected(newReadings, failures, locationID):
             connection = .connected
+            self.locationID = locationID == 0 ? nil : locationID
             readings = newReadings
             drafts = drafts.filter { control, draft in
                 if let (appliedControl, _) = write, control == appliedControl, result.writeFailure == nil {
@@ -260,10 +287,12 @@ final class CameraModel: ObservableObject {
             }
         case .disconnected:
             connection = .disconnected
+            locationID = nil
             readings = [:]
             drafts = [:]
         case let .failed(status):
             connection = .failed
+            locationID = nil
             readings = [:]
             drafts = [:]
             errorMessage = "Couldn’t read camera settings (\(errorCode(status)))."

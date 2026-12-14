@@ -65,6 +65,7 @@ typedef struct {
 // Use each handle serially. A return value of zero indicates success.
 // Other values are C910_RESULT_* or the original IOKit error code.
 int32_t c910_open(C910Device **out);
+uint32_t c910_location_id(C910Device *device);
 void c910_close(C910Device *device);
 int32_t c910_read(C910Device *device, int32_t control, C910ControlInfo *out);
 int32_t c910_write(C910Device *device, int32_t control, C910Value value);

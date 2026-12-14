@@ -1,15 +1,17 @@
+import AVFoundation
 import SwiftUI
 
 @main
 @MainActor
 struct C910ControlApp: App {
     @StateObject private var camera = CameraModel()
+    @StateObject private var preview = CameraPreview()
 
     var body: some Scene {
         Window("Logitech C910", id: "camera") {
-            CameraSettingsView(camera: camera)
+            CameraSettingsView(camera: camera, preview: preview)
         }
-        .defaultSize(width: 660, height: 600)
+        .defaultSize(width: 960, height: 560)
         .windowResizability(.contentMinSize)
     }
 }
@@ -17,31 +19,178 @@ struct C910ControlApp: App {
 @MainActor
 private struct CameraSettingsView: View {
     @ObservedObject var camera: CameraModel
+    @ObservedObject var preview: CameraPreview
 
     var body: some View {
-        VStack(spacing: 0) {
-            statusBar
-            Divider()
-            if case .connected = camera.connection {
-                settings
-            } else {
-                emptyState
-            }
-            if let message = camera.errorMessage {
+        HSplitView {
+            previewPane
+                .frame(minWidth: 320, idealWidth: 510, maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 0) {
+                statusBar
                 Divider()
-                Label(message, systemImage: "exclamationmark.triangle")
-                    .font(.callout)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
+                if case .connected = camera.connection {
+                    settings
+                } else {
+                    emptyState
+                }
+                if let message = camera.errorMessage {
+                    Divider()
+                    Label(message, systemImage: "exclamationmark.triangle")
+                        .font(.callout)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                }
+            }
+            .frame(minWidth: 350, idealWidth: 410, maxWidth: 520, maxHeight: .infinity)
+        }
+        .frame(minHeight: 390)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    camera.refresh()
+                } label: {
+                    Label("Refresh Camera Settings", systemImage: "arrow.clockwise")
+                }
+                .disabled(camera.isBusy)
+                .keyboardShortcut("r", modifiers: .command)
             }
         }
-        .frame(minWidth: 590, minHeight: 430)
         .task {
             if case .checking = camera.connection {
                 camera.refresh()
             }
         }
+        .onDisappear { preview.stop() }
+        .onChange(of: preview.status) { _, status in
+            if status == .running || status == .unavailable {
+                camera.refresh()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureDevice.wasDisconnectedNotification)
+            .receive(on: RunLoop.main)) { notification in
+                preview.deviceDisconnected(notification)
+            }
+        .onReceive(NotificationCenter.default.publisher(for: AVCaptureSession.runtimeErrorNotification, object: preview.session)
+            .receive(on: RunLoop.main)) { _ in
+                preview.runtimeError()
+            }
+    }
+
+    private var previewPane: some View {
+        VStack(spacing: 12) {
+            ZStack {
+                Color(nsColor: .controlBackgroundColor)
+                CameraPreviewSurface(session: preview.session)
+                    .opacity(preview.status == .running ? 1 : 0)
+                    .accessibilityHidden(preview.status != .running)
+                    .accessibilityLabel("Live Logitech C910 preview")
+                switch preview.status {
+                case .stopped:
+                    ContentUnavailableView("Preview Off", systemImage: "video.slash")
+                case .starting:
+                    ProgressView("Starting Preview")
+                case .running:
+                    EmptyView()
+                case .updatingZoom:
+                    ProgressView("Applying Zoom")
+                case .permissionDenied:
+                    ContentUnavailableView(
+                        "Camera Access Required",
+                        systemImage: "video.slash",
+                        description: Text("Allow camera access in System Settings under Privacy & Security.")
+                    )
+                case .unavailable:
+                    ContentUnavailableView("Connect a Logitech C910", systemImage: "video.slash")
+                case let .failed(message):
+                    ContentUnavailableView("Preview Unavailable", systemImage: "video.slash", description: Text(message))
+                }
+            }
+            .aspectRatio(16.0 / 9, contentMode: .fit)
+            .clipShape(.rect(cornerRadius: 12))
+
+            previewControls
+        }
+        .padding(20)
+    }
+
+    @ViewBuilder
+    private var previewControls: some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: 6) {
+                HStack {
+                    previewButton.buttonStyle(.glass)
+                    Spacer()
+                    HStack(spacing: 6) {
+                        ForEach(CameraPreview.Quality.allCases, id: \.self) { quality in
+                            resolutionButton(quality)
+                        }
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel("Preview Resolution")
+                }
+            }
+            .disabled(preview.status == .updatingZoom || camera.isBusy)
+        } else {
+            standardPreviewControls
+        }
+        #else
+        standardPreviewControls
+        #endif
+    }
+
+    private var previewButton: some View {
+        Button {
+            if preview.status.isActive {
+                preview.stop()
+            } else {
+                preview.start(locationID: camera.locationID)
+            }
+        } label: {
+            Label(
+                preview.status.isActive ? "Stop Preview" : "Start Preview",
+                systemImage: preview.status.isActive ? "stop.circle" : "video"
+            )
+        }
+    }
+
+    #if compiler(>=6.2)
+    @available(macOS 26.0, *)
+    @ViewBuilder
+    private func resolutionButton(_ quality: CameraPreview.Quality) -> some View {
+        let selected = preview.quality == quality
+        let button = Button(quality.rawValue) {
+            preview.selectQuality(quality, locationID: camera.locationID)
+        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .disabled(preview.status == .starting)
+        if selected {
+            button.buttonStyle(.glassProminent)
+                .tint(.accentColor)
+        } else {
+            button.buttonStyle(.glass)
+        }
+    }
+    #endif
+
+    private var standardPreviewControls: some View {
+        HStack {
+            previewButton.buttonStyle(.bordered)
+            Spacer()
+            Picker("Preview Resolution", selection: Binding(
+                get: { preview.quality },
+                set: { preview.selectQuality($0, locationID: camera.locationID) }
+            )) {
+                ForEach(CameraPreview.Quality.allCases, id: \.self) { quality in
+                    Text(quality.rawValue).tag(quality)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .disabled(preview.status == .starting)
+        }
+        .disabled(preview.status == .updatingZoom || camera.isBusy)
     }
 
     private var statusBar: some View {
@@ -55,13 +204,6 @@ private struct CameraSettingsView: View {
                     .controlSize(.small)
                     .accessibilityLabel("Communicating with camera")
             }
-            Button {
-                camera.refresh()
-            } label: {
-                Label("Refresh", systemImage: "arrow.clockwise")
-            }
-            .disabled(camera.isBusy)
-            .keyboardShortcut("r", modifiers: .command)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
@@ -97,20 +239,18 @@ private struct CameraSettingsView: View {
             .padding(.horizontal, 20)
             .padding(.top, 16)
 
-            ScrollView {
-                VStack(spacing: 14) {
-                    switch camera.category {
-                    case .exposure:
-                        exposureSettings
-                    case .image:
-                        imageSettings
-                    case .framing:
-                        framingSettings
-                    }
+            Form {
+                switch camera.category {
+                case .exposure:
+                    exposureSettings
+                case .image:
+                    imageSettings
+                case .framing:
+                    framingSettings
                 }
-                .padding(20)
-                .disabled(camera.isBusy)
             }
+            .formStyle(.grouped)
+            .disabled(camera.isBusy)
         }
     }
 
@@ -155,7 +295,12 @@ private struct CameraSettingsView: View {
             }
 
             settingsGroup("Framing", controls: [.zoom, .panTilt]) {
-                numeric(.zoom)
+                zoomStepper
+                if camera.reading(.zoom) != nil, preview.status == .running, preview.quality == .fullHD {
+                    Text("The C910 can limit zoom at 1080p. Use a 720p preview to check framing.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 if let reading = camera.reading(.panTilt),
                    let value = camera.displayedValue(for: .panTilt) {
                     numericRow("Pan", control: .panTilt, reading: reading, value: value, showsApply: false)
@@ -169,6 +314,27 @@ private struct CameraSettingsView: View {
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var zoomStepper: some View {
+        if let reading = camera.reading(.zoom),
+           let minimum = reading.minimum?.primary, let maximum = reading.maximum?.primary,
+           minimum < maximum {
+            Stepper(
+                value: Binding(
+                    get: { camera.reading(.zoom)?.current.primary ?? reading.current.primary },
+                    set: { camera.writeZoom($0, preview: preview) }
+                ),
+                in: minimum...maximum,
+                step: max(1, Int(reading.step?.primary ?? 1))
+            ) {
+                LabeledContent("Zoom Level", value: reading.current.primary.formatted())
+            }
+            .disabled(!camera.canWrite(.zoom) || preview.status == .starting)
+        } else if let reading = camera.reading(.zoom) {
+            LabeledContent("Zoom Level", value: reading.current.primary.formatted())
         }
     }
 
@@ -214,10 +380,8 @@ private struct CameraSettingsView: View {
         @ViewBuilder content: () -> Content
     ) -> some View {
         if controls.contains(where: { camera.reading($0) != nil }) {
-            GroupBox(title) {
-                VStack(alignment: .leading, spacing: 10, content: content)
-                    .padding(6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            Section(title) {
+                content()
             }
         }
     }
@@ -226,28 +390,20 @@ private struct CameraSettingsView: View {
         _ title: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        HStack(spacing: 12) {
-            Text(title)
-                .frame(width: 194, alignment: .leading)
-                .accessibilityHidden(true)
-            content()
+        LabeledContent(title) {
+            HStack(spacing: 8, content: content)
         }
-        .frame(minHeight: 24)
     }
 
     @ViewBuilder
     private func toggle(_ control: CameraControl) -> some View {
         if let reading = camera.reading(control) {
-            settingRow(control.title) {
-                Toggle(control.title, isOn: Binding(
-                    get: { camera.reading(control)?.current.primary == 1 },
-                    set: { camera.write(ControlValue($0 ? 1 : 0), for: control) }
-                ))
-                .labelsHidden()
-                .toggleStyle(.switch)
-                .controlSize(.small)
-                .disabled(!camera.canWrite(control) || !(0...1).contains(reading.current.primary))
-            }
+            Toggle(control.title, isOn: Binding(
+                get: { camera.reading(control)?.current.primary == 1 },
+                set: { camera.write(ControlValue($0 ? 1 : 0), for: control) }
+            ))
+            .toggleStyle(.switch)
+            .disabled(!camera.canWrite(control) || !(0...1).contains(reading.current.primary))
         }
     }
 
@@ -256,21 +412,18 @@ private struct CameraSettingsView: View {
         if let reading = camera.reading(control) {
             let hasCurrent = options.contains { $0.id == reading.current.primary }
             let choices = hasCurrent ? options : options + [Choice(reading.current.primary, "Current (\(reading.current.primary))")]
-            settingRow(control.title) {
-                Picker(control.title, selection: Binding(
-                    get: { camera.reading(control)?.current.primary ?? reading.current.primary },
-                    set: { camera.write(ControlValue($0), for: control) }
-                )) {
-                    ForEach(choices) { choice in
-                        Text(choice.label)
-                            .tag(choice.id)
-                            .disabled(!hasCurrent && choice.id == reading.current.primary)
-                    }
+            Picker(control.title, selection: Binding(
+                get: { camera.reading(control)?.current.primary ?? reading.current.primary },
+                set: { camera.write(ControlValue($0), for: control) }
+            )) {
+                ForEach(choices) { choice in
+                    Text(choice.label)
+                        .tag(choice.id)
+                        .disabled(!hasCurrent && choice.id == reading.current.primary)
                 }
-                .labelsHidden()
-                .frame(maxWidth: 185)
-                .disabled(!camera.canWrite(control) || choices.count < 2)
             }
+            .pickerStyle(.menu)
+            .disabled(!camera.canWrite(control) || choices.count < 2)
         }
     }
 
@@ -313,22 +466,21 @@ private struct CameraSettingsView: View {
                     label: { Text(title) }
                 )
                 .labelsHidden()
+                .frame(minWidth: 80)
                 .disabled(!enabled)
             } else {
                 Spacer()
             }
             Text(control.displayValue(value[keyPath: keyPath]))
                 .font(.body.monospacedDigit())
-                .frame(width: 78, alignment: .trailing)
                 .accessibilityLabel("\(title), \(control.displayValue(value[keyPath: keyPath]))")
-            Button("Apply") {
-                camera.applyDraft(for: control)
+            if showsApply && draft {
+                Button("Apply") {
+                    camera.applyDraft(for: control)
+                }
+                .disabled(!enabled)
+                .accessibilityLabel("Apply \(control.title.lowercased())")
             }
-            .frame(width: 64, alignment: .trailing)
-            .opacity(showsApply && draft ? 1 : 0)
-            .disabled(!showsApply || !draft || !enabled)
-            .accessibilityHidden(!showsApply || !draft)
-            .accessibilityLabel("Apply \(control.title.lowercased())")
         }
     }
 

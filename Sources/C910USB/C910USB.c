@@ -274,6 +274,13 @@ int32_t c910_open(C910Device **out) {
     return 0;
 }
 
+uint32_t c910_location_id(C910Device *device) {
+    UInt32 location = 0;
+    if (device != NULL)
+        (*device->usb)->GetLocationID(device->usb, &location);
+    return location;
+}
+
 void c910_close(C910Device *device) {
     if (device == NULL)
         return;
